@@ -37,6 +37,14 @@ To use the 'https' backend, install requests
 
     pip install requests
 
+For large file uploads over HTTPS, install ``requests-toolbelt`` to enable
+streaming multipart uploads. This reduces memory use and is required for
+uploads around 2 GiB and above.
+
+.. code-block:: bash
+
+    pip install requests-toolbelt
+
 To use the 'ssh_paramiko' backend, install paramiko
 
 .. code-block:: bash

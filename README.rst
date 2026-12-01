@@ -60,10 +60,13 @@ The first thing to do is import the proxmoxer library and create ProxmoxAPI inst
     from proxmoxer import ProxmoxAPI
 
     proxmox = ProxmoxAPI(
-        "proxmox_host", user="admin@pam", password="secret_word", verify_ssl=False
+        "proxmox.example.com", user="admin@pam", password="secret_word"
     )
 
-This will connect by default to PVE through the 'https' backend.
+By default, this connects to PVE over HTTPS and verifies the server certificate.
+Use a hostname that matches the certificate. If your Proxmox server uses a
+private CA, pass the path to its CA certificate bundle as
+``verify_ssl="/path/to/proxmox-ca.pem"``.
 
 **Note: ensure you have the required libraries (listed above) for the connection method you are using**
 

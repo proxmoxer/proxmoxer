@@ -75,14 +75,15 @@ class CommandBaseSession:
         tmp_filename = ""
         if url.endswith("upload"):
             # copy file to temporary location on proxmox host
-            tmp_filename, _ = self._exec(
+            tmp_filename, _, _ = self._exec(
                 [
                     "python3",
                     "-c",
                     "import tempfile; import sys; tf = tempfile.NamedTemporaryFile(); sys.stdout.write(tf.name)",
                 ]
             )
-            tmp_filename = str(tmp_filename, "utf-8")
+            if isinstance(tmp_filename, bytes):
+                tmp_filename = tmp_filename.decode("utf-8")
             self.upload_file_obj(data["filename"], tmp_filename)
             data["filename"] = data["filename"].name
             data["tmpfilename"] = tmp_filename

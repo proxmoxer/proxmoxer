@@ -291,7 +291,7 @@ def _exec_echo(_, cmd):
         "-c",
         "import tempfile; import sys; tf = tempfile.NamedTemporaryFile(); sys.stdout.write(tf.name)",
     ]:
-        return b"/tmp/tmpasdfasdf", None
+        return "/tmp/tmpasdfasdf", "", 0
     return cmd, None, 201
 
 

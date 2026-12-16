@@ -213,6 +213,22 @@ class TestCommandBaseSession:
                 "json",
             ]
 
+    def test_request_upload_bytes_tmpfilename(self, mock_exec_bytes):
+        # openssh returns bytes stdout; the upload path must decode it to str
+        with mock.patch.object(
+            command_base.CommandBaseSession, "upload_file_obj"
+        ) as upload, tempfile.NamedTemporaryFile("w+b") as f_obj:
+            resp = self._session.request(
+                "POST",
+                self.base_url + "/node/node1/storage/local/upload",
+                data={"content": "iso", "filename": f_obj},
+            )
+
+            assert resp.status_code == 200
+            assert resp.exit_code == 201
+            upload.assert_called_once_with(f_obj, "/tmp/tmpasdfasdf")
+            assert resp.content[resp.content.index("-tmpfilename") + 1] == "/tmp/tmpasdfasdf"
+
 
 class TestJsonSimpleSerializer:
     _serializer = command_base.JsonSimpleSerializer()
@@ -283,7 +299,6 @@ class TestCommandBaseBackend:
         assert isinstance(self.backend.get_serializer(), command_base.JsonSimpleSerializer)
 
 
-@classmethod
 def _exec_echo(_, cmd):
     # if getting a tmpfile on the remote, return fake tmpfile
     if cmd == [
@@ -293,6 +308,14 @@ def _exec_echo(_, cmd):
     ]:
         return "/tmp/tmpasdfasdf", "", 0
     return cmd, None, 201
+
+
+def _exec_echo_bytes(_, cmd):
+    # openssh returns bytes stdout; the upload path has to decode it
+    stdout, stderr, exit_code = _exec_echo(_, cmd)
+    if isinstance(stdout, str):
+        stdout = stdout.encode()
+    return stdout, stderr, exit_code
 
 
 @classmethod
@@ -325,6 +348,12 @@ def mock_upload_file_obj():
 @pytest.fixture
 def mock_exec():
     with mock.patch.object(command_base.CommandBaseSession, "_exec", _exec_echo):
+        yield
+
+
+@pytest.fixture
+def mock_exec_bytes():
+    with mock.patch.object(command_base.CommandBaseSession, "_exec", _exec_echo_bytes):
         yield
 
 

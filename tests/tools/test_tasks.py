@@ -13,7 +13,44 @@ from proxmoxer.tools import Tasks
 from ..api_mock import mock_pve  # pylint: disable=unused-import # noqa: F401
 
 
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+        self.sleeps = []
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, delay):
+        self.sleeps.append(delay)
+        self.now += delay
+
+
 class TestBlockingStatus:
+    @pytest.mark.parametrize(
+        "timeout,polling_interval",
+        [(3.0, 1.0), (0.25, 10.0)],
+    )
+    def test_completed_does_not_sleep(self, mocked_prox, monkeypatch, timeout, polling_interval):
+        clock = FakeClock()
+        monkeypatch.setattr("proxmoxer.tools.tasks.time", clock)
+        upid = "UPID:node1:000FF1FD:10F9374C:630D702C:vzdump:110:root@pam:done"
+
+        status = Tasks.blocking_status(
+            mocked_prox, upid, timeout=timeout, polling_interval=polling_interval
+        )
+
+        assert status["status"] == "stopped"
+        assert clock.sleeps == []
+
+    def test_timeout_limits_sleep(self, mocked_prox, monkeypatch):
+        clock = FakeClock()
+        monkeypatch.setattr("proxmoxer.tools.tasks.time", clock)
+        upid = "UPID:node1:000FF1FD:10F9374C:630D702C:vzdump:110:root@pam:keep-running"
+
+        assert Tasks.blocking_status(mocked_prox, upid, timeout=0.25, polling_interval=10) is None
+        assert clock.sleeps == [0.25]
+
     @responses.activate
     def test_pbs(self):
         upid = "UPID:pbs:00000267:0011E1D7:00000009:6A48CA08:acme-register:test1:root@pam:"
@@ -126,7 +163,9 @@ class TestBlockingStatus:
             ),
         ]
 
-    def test_timeout(self, mocked_prox, caplog):
+    def test_timeout(self, mocked_prox, caplog, monkeypatch):
+        clock = FakeClock()
+        monkeypatch.setattr("proxmoxer.tools.tasks.time", clock)
         caplog.set_level(logging.DEBUG, logger="proxmoxer.core")
 
         status = Tasks.blocking_status(
